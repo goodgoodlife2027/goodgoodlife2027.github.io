@@ -198,6 +198,16 @@ button,input,select{font:inherit;font-size:16px}
 .pi{height:auto}
 .pi>span:nth-child(2){flex:1;min-width:0}
 .pi small{overflow-wrap:anywhere;line-height:1.35}
+/* ---- v16: admin audit log + password confirm ---- */
+.aud{margin-top:6px}
+.audl{list-style:none;margin:10px 0 0;padding:0;max-height:420px;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px}
+.audl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14.5px}
+.audl li.bad{background:rgba(220,70,90,.14)}
+.audl li small{display:block;color:var(--dim);font-size:13px;overflow-wrap:anywhere;margin-top:2px}
+.audl .audt{color:var(--mut);font-size:13px;white-space:nowrap;padding-top:1px}
+.audl li.audx{display:block;color:var(--dim)}
+.cfdanger{background:linear-gradient(180deg,#e2566b,#b83249)!important}
+@media (max-width:480px){.audl li{grid-template-columns:1fr;gap:2px}}
 #fx{z-index:80!important}</style>
 <header class="top"><div class="bar glass">
   <a class="brand" href="#home"><img data-img="logo" alt="good good LIFE กู๊ดกู๊ดไลฟ์"></a>
@@ -992,6 +1002,9 @@ footer img{height:40px;width:auto;opacity:.9}
         <button class="ghost danger" id="aOut" type="button">ออกจากระบบแอดมิน</button>
       </div>
     </div>
+    <div class="glass apanel aud"><div class="whead"><h3 style="margin:0">ประวัติการใช้งานแอดมิน</h3><button class="mini" id="aAudR" type="button">รีเฟรช</button></div>
+      <p class="ghelp" style="margin-top:8px">บันทึกทุกครั้งที่แอดมินเข้าสู่ระบบ จับรางวัล ล้างหรือลบข้อมูล แก้ห้อง และเพิ่ม/ลบแอดมิน · ดูทั้งหมดได้ในแท็บ “บันทึกแอดมิน” ของ Google Sheets</p>
+      <ul class="audl" id="aAudL"><li class="audx">กำลังโหลด…</li></ul></div>
   </div>
 </section>
 <div class="alog" id="aLog" hidden role="dialog" aria-modal="true" aria-labelledby="aLogH"><form class="glass alogc" id="aLogF" novalidate>
@@ -1000,6 +1013,12 @@ footer img{height:40px;width:auto;opacity:.9}
   <div class="f"><label for="aLN">ชื่อแอดมิน</label><input id="aLN" maxlength="40" autocomplete="username"></div>
   <div class="f"><label for="aLP">รหัสผ่าน</label><input id="aLP" type="password" maxlength="20" autocomplete="current-password"></div>
   <button class="btn" type="submit">เข้าสู่ระบบ</button><p class="err" role="alert"></p>
+</form></div>
+<div class="alog" id="aCf" hidden role="dialog" aria-modal="true" aria-labelledby="aCfH"><form class="glass alogc" id="aCfF" novalidate>
+  <button type="button" class="alogx" id="aCfX" aria-label="ปิด">×</button>
+  <div class="eyebrow">ยืนยันตัวตนก่อนล้างข้อมูล</div><h2 id="aCfH">ใส่รหัสผ่านแอดมิน</h2><p class="lead" id="aCfM"></p>
+  <div class="f"><label for="aCfP">รหัสผ่านของคุณ</label><input id="aCfP" type="password" maxlength="20" autocomplete="current-password"></div>
+  <button class="btn cfdanger" type="submit" id="aCfGo">ยืนยันและล้างข้อมูล</button><p class="err" role="alert"></p>
 </form></div>
 <div class="okpop" id="okPop" hidden role="dialog" aria-modal="true" aria-labelledby="okH"><div class="okc">
   <div class="okphw" id="okPhW" hidden><img id="okPh" alt="รูปที่คุณถ่ายตอนลงทะเบียน"><span class="okbadge" aria-hidden="true">✅</span></div>
@@ -1267,7 +1286,7 @@ async function loadAdmin(pin){
   regs=j.regs.map(r=>Object.assign({},r,{ticket:String(r.ticket),years:Number(r.years)||0,months:Number(r.months)||0,nick:r.nick||'',site:r.site||''}));wins=j.wins;
   gateUI();renderList();renderWins();renderElig();loadPhotos();
 }
-async function refreshAdmin(){if(!isStaff()||busy)return;try{await loadAdmin()}catch(e){if(e.server&&/PIN|แอดมิน|เข้าสู่ระบบ/.test(e.message))logout()}}
+async function refreshAdmin(){if(!isStaff()||busy)return;if(document.querySelector('.sure,[data-sure]')||!$('#aCf').hidden)return;try{await loadAdmin()}catch(e){if(e.server&&/PIN|แอดมิน|เข้าสู่ระบบ/.test(e.message))logout()}}
 setInterval(()=>{if(document.visibilityState==='visible'&&($('#v-home').hidden))refreshAdmin()},12000);
 
 const fmt=t=>{const d=new Date(t);return isNaN(d)||!t?'':d.toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
@@ -1278,7 +1297,7 @@ function renderList(){
   $('#tb').innerHTML=rows.length?rows.map(r=>'<tr><td class="tk">'+esc(r.ticket)+'</td><td>'+(PH[r.id]?'<img class="lph" alt="" src="'+esc(PH[r.id])+'">':'')+esc(r.first+' '+r.last)+(r.manual?' <span class="mtag">กรอกเอง</span>':'')+'</td><td>'+esc(r.nick)+'</td><td>'+esc(r.branch)+'</td><td>'+esc(r.site||'')+'</td><td>'+esc(tenTxt(r))+'</td><td>'+esc((()=>{const p=personOf(r);return p?(p.sleep?(p.room||'รอจัดที่พัก'):'ไม่ค้างคืน'):(r.room||'รอจัดที่พัก')})())+'</td><td>'+esc(fmt(r.at))+'</td><td><button class="mini" data-del="'+esc(r.id)+'" title="ล้างชื่อ คนนี้จะลงทะเบียนใหม่ได้">ล้างชื่อ</button></td></tr>').join(''):'<tr><td colspan="9" class="empty">ยังไม่มีผู้ลงทะเบียน</td></tr>';
 }
 $('#lq').addEventListener('input',renderList);
-function twoStep(b,fn){if(b.classList.contains('sure'))return fn();b.classList.add('sure');const t=b.textContent;b.textContent='ยืนยัน?';setTimeout(()=>{b.classList.remove('sure');b.textContent=t},3000)}
+function twoStep(b,fn){if(b.classList.contains('sure')){b.classList.remove('sure');return fn()}b.classList.add('sure');const t=b.textContent;b.textContent='ยืนยัน?';setTimeout(()=>{b.classList.remove('sure');b.textContent=t},3000)}
 $('#tb').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)twoStep(b,()=>{b.disabled=true;api('delReg',{pin:PIN,id:b.dataset.del},true).then(()=>{$('#csvmsg').textContent='ล้างชื่อแล้ว คนนี้ลงทะเบียนใหม่ได้';try{loadPublic()}catch(x){}return refreshAdmin()},()=>{$('#csvmsg').textContent='ล้างไม่สำเร็จ ลองใหม่อีกครั้ง';b.disabled=false})})});
 $('#csv').addEventListener('click',async()=>{
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -1469,22 +1488,18 @@ function dangerStep(b,msg,fn){
 $('#resetWins').addEventListener('click',e=>{
   const b=e.currentTarget,m=$('#rwmsg');m.textContent='';
   if(!wins.length&&!b.dataset.sure){m.textContent='ยังไม่มีผลจับรางวัลให้ล้าง';return}
-  dangerStep(b,'กดอีกครั้งเพื่อยืนยัน · ลบผู้โชคดี '+wins.length+' คน (กู้คืนไม่ได้)',async()=>{
-    b.disabled=true;
-    try{await api('resetWins',{pin:PIN},true);m.textContent='ล้างผลจับรางวัลแล้ว ทุกช่องกลับมาจับได้ใหม่';VSEL=0;vmKey=''}
-    catch(x){m.textContent=x.server?x.message:'ล้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
-    b.disabled=false;await refreshAdmin();
-  });
+  dangerStep(b,'กดอีกครั้งเพื่อยืนยัน · ลบผู้โชคดี '+wins.length+' คน (กู้คืนไม่ได้)',()=>askPass('จะลบผู้โชคดี '+wins.length+' คน ทุกช่องจะกลับมาจับได้ใหม่ และกู้คืนไม่ได้',async pass=>{
+    await api('resetWins',{pin:PIN,pass},true);m.textContent='ล้างผลจับรางวัลแล้ว ทุกช่องกลับมาจับได้ใหม่';VSEL=0;vmKey='';
+    await refreshAdmin();
+  }));
 });
 $('#resetRegs').addEventListener('click',e=>{
   const b=e.currentTarget,m=$('#csvmsg');m.textContent='';
   if(!regs.length&&!b.dataset.sure){m.textContent='ยังไม่มีผู้ลงทะเบียนให้ล้าง';return}
-  dangerStep(b,'กดอีกครั้งเพื่อยืนยัน · ลบผู้ลงทะเบียน '+regs.length+' คน และผลจับรางวัลทั้งหมด (กู้คืนไม่ได้)',async()=>{
-    b.disabled=true;
-    try{await api('resetRegs',{pin:PIN},true);m.textContent='ล้างรายชื่อลงทะเบียนแล้ว เริ่มนับใหม่จาก 0';VSEL=0;vmKey=''}
-    catch(x){m.textContent=x.server?x.message:'ล้างไม่สำเร็จ ลองใหม่อีกครั้ง'}
-    b.disabled=false;await refreshAdmin();try{loadPublic()}catch(x){}
-  });
+  dangerStep(b,'กดอีกครั้งเพื่อยืนยัน · ลบผู้ลงทะเบียน '+regs.length+' คน และผลจับรางวัลทั้งหมด (กู้คืนไม่ได้)',()=>askPass('จะลบผู้ลงทะเบียน '+regs.length+' คน พร้อมรูปถ่ายและผลจับรางวัลทั้งหมด กู้คืนไม่ได้',async pass=>{
+    await api('resetRegs',{pin:PIN,pass},true);m.textContent='ล้างรายชื่อลงทะเบียนแล้ว เริ่มนับใหม่จาก 0';VSEL=0;vmKey='';
+    await refreshAdmin();try{loadPublic()}catch(x){}
+  }));
 });
 /* ---------- gift exchange wheel ---------- */
 const G=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('ggl-gift')||'{}')}catch(e){}
@@ -1757,6 +1772,7 @@ $('#aLogF').addEventListener('submit',async e=>{
 });
 function renderAdm(){
   if(!ADM||!ADM.me)return;
+  if(location.hash==='#admin')loadAudit();
   $('#admWho').innerHTML='เข้าสู่ระบบในชื่อ <b style="color:#fff">'+esc(ADM.me.name)+'</b>'+(ADM.me.owner?' · เจ้าของระบบ':' · แอดมิน')+' — แอดมินทุกคนเข้าได้ทุกหน้า จับรางวัล แลกของขวัญ ดูรายชื่อ และเพิ่มแอดมินได้';
   $('#aList').innerHTML=(ADM.admins||[]).map(a=>'<li><span class="av" aria-hidden="true">'+esc(a.name.slice(0,1))+'</span><span><b>'+esc(a.name)+'</b>'+(a.owner?'<span class="own">เจ้าของระบบ</span>':'')+(a.name===ADM.me.name?' <small style="display:inline">(คุณ)</small>':'')+'<small>'+(a.owner?'สิทธิ์สูงสุด ลบไม่ได้':'เพิ่มโดย '+esc(a.by||'-')+(a.at?' · '+esc(fmt(a.at)):''))+'</small></span>'+(a.owner||a.name===ADM.me.name?'':'<button class="mini danger" type="button" data-adel="'+esc(a.name)+'">ลบสิทธิ์</button>')+'</li>').join('');
 }
@@ -1899,6 +1915,32 @@ function reserveFilter(pool,free,minM,res){
 var ADMIN_OPEN=false;
 function prizeOkC(r){if(String(r.branch||'')!=='ผู้บริหาร')return true;const p=personOf(r);return !!(p&&p.id==='p001')}
 $('#lkNext').addEventListener('click',()=>{ADMIN_OPEN=true;PICK='';PHOTO='';lockUI();renderPeople();try{$('#st').focus()}catch(e){}});
+
+/* ---------- v16: ยืนยันรหัสผ่านก่อนล้างข้อมูล + ประวัติการใช้งานแอดมิน ---------- */
+function askPass(msg,run){
+  const d=$('#aCf'),f=$('#aCfF'),er=f.querySelector('.err'),b=$('#aCfGo');
+  $('#aCfM').textContent=msg;er.textContent='';$('#aCfP').value='';b.disabled=false;d.hidden=false;
+  setTimeout(()=>{try{$('#aCfP').focus()}catch(e){}},60);
+  f.onsubmit=async e=>{e.preventDefault();const pass=$('#aCfP').value.trim();
+    if(!pass){er.textContent='กรุณาใส่รหัสผ่านแอดมินของคุณ';return}
+    b.disabled=true;er.textContent='';b.textContent='กำลังล้างข้อมูล…';
+    try{await run(pass);d.hidden=true;loadAudit()}
+    catch(x){er.textContent=x.server?x.message:'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง';$('#aCfP').select()}
+    b.disabled=false;b.textContent='ยืนยันและล้างข้อมูล'};
+}
+$('#aCfX').addEventListener('click',()=>{$('#aCf').hidden=true});
+$('#aCf').addEventListener('keydown',e=>{if(e.key==='Escape')$('#aCf').hidden=true});
+let audBusy=false;
+async function loadAudit(){
+  if(audBusy||!PIN)return;audBusy=true;const L=$('#aAudL');
+  try{const j=await api('adminLog',{pin:PIN},true);const g=j.log||[];
+    L.innerHTML=g.length?g.map(x=>{const bad=/ล้าง|ลบ|ไม่สำเร็จ|ไม่ผ่าน/.test(x.act);
+      return '<li'+(bad?' class="bad"':'')+'><span class="audt">'+esc(x.at?fmt(x.at):'-')+'</span><span><b>'+esc(x.who||'-')+'</b> · '+esc(x.act)+(x.det?'<small>'+esc(x.det)+'</small>':'')+'</span></li>'}).join(''):'<li class="audx">ยังไม่มีประวัติ</li>'}
+  catch(x){L.innerHTML='<li class="audx">'+esc(x.server?x.message:'โหลดประวัติไม่ได้ ลองกดรีเฟรช')+'</li>'}
+  audBusy=false;
+}
+$('#aAudR').addEventListener('click',loadAudit);
+addEventListener('hashchange',()=>{if(location.hash==='#admin'&&ADM&&ADM.me)loadAudit()});
 
 /* ---------- router ---------- */
 function route(){
