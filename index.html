@@ -249,6 +249,23 @@ button,input,select{font:inherit;font-size:16px}
 .tx:hover{background:rgba(255,255,255,.08);color:var(--ink)}
 .tour.intro .tx{display:none}
 @media (prefers-reduced-motion:reduce){.tspot{animation:none;transition:none}}
+/* ---- v20: quantity picker ---- */
+.vmqty{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid var(--line2);display:grid;gap:6px}
+.vmqty[hidden]{display:none}
+.vq-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vq-row[hidden]{display:none}
+.vq-l{font-weight:600;font-size:15px}
+.vq-s{display:flex;align-items:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line2);overflow:hidden}
+.vq-s button{width:48px;height:48px;border:0;background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.vq-s button:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.vq-s button:disabled{opacity:.35;cursor:not-allowed}
+.vq-s output{min-width:56px;text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.vq-of{color:var(--mut);font-size:14px}
+.vq-max{margin-left:auto}
+.vq-note{color:var(--mut);font-size:13.5px}.vq-note.warn{color:var(--warn)}
+.vq-stat{color:var(--dim);font-size:13px}
+.qdc{max-width:460px}.qdc h2{margin-bottom:14px}
+.qdc .vmqty{margin:0 0 16px}
+.qdc #qdGo{width:100%}
 #fx{z-index:80!important}</style>
 <header class="top"><div class="bar glass">
   <a class="brand" href="#home"><img data-img="logo" alt="good good LIFE กู๊ดกู๊ดไลฟ์"></a>
@@ -1079,6 +1096,17 @@ footer img{height:40px;width:auto;opacity:.9}
     <button type="button" class="tx" id="tX" aria-label="ปิดคู่มือ">×</button>
   </div>
 </div>
+<div class="alog" id="qd" hidden role="dialog" aria-modal="true" aria-labelledby="qdH"><div class="glass alogc qdc">
+  <button type="button" class="alogx" id="qdX" aria-label="ปิด">×</button>
+  <div class="eyebrow" id="qdE"></div><h2 id="qdH"></h2>
+  <div class="vmqty" id="vmqty">
+    <div class="vq-row" id="vqRow"><span class="vq-l">จำนวนที่จะเปิด</span>
+      <div class="vq-s"><button type="button" id="vqM" aria-label="ลดจำนวน">−</button><output id="vqN" aria-live="polite">1</output><button type="button" id="vqP" aria-label="เพิ่มจำนวน">+</button></div>
+      <span class="vq-of" id="vqOf"></span><button type="button" class="mini vq-max" id="vqMax">สูงสุด</button></div>
+    <small class="vq-note" id="vqNote"></small><small class="vq-stat" id="vqStat"></small>
+  </div>
+  <button class="btn" type="button" id="qdGo">เริ่มหมุน</button>
+</div></div>
 <div class="okpop" id="okPop" hidden role="dialog" aria-modal="true" aria-labelledby="okH"><div class="okc">
   <div class="okphw" id="okPhW" hidden><img id="okPh" alt="รูปที่คุณถ่ายตอนลงทะเบียน"><span class="okbadge" aria-hidden="true">✅</span></div>
   <div class="okmark" aria-hidden="true">✅</div>
@@ -1406,11 +1434,11 @@ function renderMachine(){
 function renderSel(){
   const p=PRIZES.find(x=>x.id===VSEL),b=$('#vmgo'),s=$('#vmsel');
   $('#elig').textContent=eligible(p).length;$('#eligp').textContent=p?'รางวัล '+p.n+' ('+ruleOf(p).lab+')':'';
-  if(!p){s.innerHTML='<b>แตะช่องรางวัลในตู้</b><span>ตู้กาชาจะหมุนและปล่อยลูกกาชาออกมาตามจำนวนของรางวัลทันที</span>';b.disabled=true;b.textContent='กด';$('#vmedit').hidden=true;showOut(null);return}
+  if(!p){s.innerHTML='<b>แตะช่องรางวัลในตู้</b><span>ตู้กาชาจะหมุนและปล่อยลูกกาชาออกมาตามจำนวนของรางวัลทันที</span>';b.disabled=true;b.textContent='กด';$('#vmedit').hidden=true;showOut(null);renderQty(null);return}
   const l=prizeLeft(p);
   s.innerHTML='<small>ช่อง '+pad2(p.id)+'</small><b>'+esc(p.n)+'</b><span>'+(l?'เหลือ '+l+' รางวัล · '+ruleOf(p).lab+' มีสิทธิ์ '+eligible(p).length+' คน'+((eligible0(p).length-eligible(p).length)>0?' (กันไว้ให้รางวัลใหญ่ '+(eligible0(p).length-eligible(p).length)+' คน)':'')+' · แตะช่องนี้อีกครั้งเพื่อจับต่อ':'จับครบ '+p.q+' รางวัลแล้ว ดูรายชื่อด้านล่าง')+'</span>';
   if(!vmBusy){b.disabled=!l;b.textContent=l?'กด':'ครบแล้ว'}
-  $('#vmedit').hidden=false;showOut(p);
+  $('#vmedit').hidden=false;showOut(p);renderQty(p);
 }
 function showOut(p){
   const box=$('#vmout');
@@ -1432,7 +1460,7 @@ function dropItem(slot){
   const an=c.animate([{transform:'translateY(0) rotate(0)'},{transform:'translateY('+dy*.55+'px) rotate(-8deg)',offset:.6},{transform:'translateY('+dy+'px) rotate(6deg) scale(.85)'}],{duration:900,easing:'cubic-bezier(.5,0,.9,.6)',fill:'forwards'});
   an.onfinish=()=>setTimeout(()=>c.remove(),700);
 }
-$('#vmgrid').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||vmBusy)return;VSEL=Number(b.dataset.p);vmKey='';renderMachine();const p=PRIZES.find(x=>x.id===VSEL);if(p&&prizeLeft(p))startDraw(p)});
+$('#vmgrid').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||vmBusy)return;VSEL=Number(b.dataset.p);vmKey='';renderMachine();const p=PRIZES.find(x=>x.id===VSEL);if(p&&prizeLeft(p))askQty(p)});
 let GC=null,GS=null,GCX=null;
 const CAPC=['#ff7aa8','#5fe3c3','#b48cff','#ffd36b','#6fb7ff','#ff9f5a','#8ce06a'];
 function gcEl(){
@@ -1507,15 +1535,16 @@ function gcClose(){if(!GC)return;const id=GS&&GS.p.id;GC.className='gc';fx.style
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&GC&&GC.classList.contains('on')){if(GCX)return GCX();const rv=GC.querySelector('#gcRv');if(!rv.hidden)rv.hidden=true}});
 async function startDraw(p){
   const er=$('#derr'),b=$('#vmgo');er.textContent='';
-  if(!p||vmBusy)return;const n=prizeLeft(p);if(!n)return;
+  if(!p||vmBusy)return;if(!prizeLeft(p))return;const n=Math.min(prizeLeft(p),qtyOf(p)||1);
   if(!eligible(p).length){er.textContent=eligible0(p).length?'รางวัลนี้ยังจับต่อไม่ได้ คนที่ยังไม่ได้รางวัลถูกกันสิทธิ์ไว้ให้รางวัลที่ใหญ่กว่าซึ่งยังไม่ได้จับ (จับรางวัลใหญ่ก่อน แล้วถ้ายังมีคนเหลือ ค่อยกลับมาจับช่องนี้)':'ยังไม่มีผู้มีสิทธิ์ลุ้นรางวัลนี้ ('+ruleOf(p).lab+')';er.scrollIntoView({block:'center'});return}
   vmBusy=busy=true;b.disabled=true;
   let j;
-  try{j=await gachaRun(p,()=>api('draw',{pin:PIN,prize:p.n,n,minYears:0,minMonths:ruleOf(p).m,excl:$('#excl').checked,reserve:reserveOf(p)},true))}
+  try{j=await gachaRun(p,()=>api('draw',{pin:PIN,prize:p.n,n,of:p.q,from:p.q-prizeLeft(p),minYears:0,minMonths:ruleOf(p).m,excl:$('#excl').checked,reserve:reserveOf(p)},true))}
   catch(e){er.textContent=e.server?e.message:'เชื่อมต่อไม่ได้ ตรวจรายชื่อผู้โชคดีก่อนแตะใหม่ เพื่อไม่ให้จับซ้ำ';vmBusy=busy=false;await refreshAdmin();renderSel();return}
   vmBusy=busy=false;vmKey='';
   if(!j){renderSel();return}
   try{await loadAdmin()}catch(e){}
+  delete QTY[p.id];try{renderSel()}catch(e){}
   if(j.winners.length<n)er.textContent='คนที่มีสิทธิ์ ('+ruleOf(p).lab+') เหลือไม่พอ ได้ผู้โชคดี '+j.winners.length+' จาก '+n+' คน';
 }
 $('#vmgo').addEventListener('click',()=>startDraw(PRIZES.find(x=>x.id===VSEL)));
@@ -1964,9 +1993,9 @@ $('#rmUnreg').addEventListener('click',()=>{const b=$('#rmUnreg');if(!RMED||!RME
   twoStep(b,async()=>{b.disabled=true;const er=$('#rmEdF .err');try{await api('delReg',{pin:PIN,id:rid},true);rmClose();await loadRooms();$('#rmMsg').textContent='ล้างการลงทะเบียนของ '+p.nick+' แล้ว ลงทะเบียนใหม่ได้';try{refreshAdmin()}catch(x){}try{loadPublic()}catch(x){}}catch(x){er.textContent=x.server?x.message:'ล้างไม่สำเร็จ ลองใหม่อีกครั้ง'}b.disabled=false})});
 
 /* ---------- v13: กันสิทธิ์ให้รางวัลใหญ่ (จับสลับลำดับได้ ปิดท้ายด้วย iPhone ได้) ---------- */
-function reserveOf(p){if(!p||!$('#excl').checked)return [];return PRIZES.filter(x=>x.id!==p.id&&prizeLeft(x)>0).map(x=>[ruleOf(x).m,prizeLeft(x)])}
+function reserveOf(p){if(!p||!$('#excl').checked)return [];return PRIZES.filter(x=>x.id!==p.id&&x.v>p.v&&prizeLeft(x)>0).map(x=>[ruleOf(x).m,prizeLeft(x)])}
 function reserveFilter(pool,free,minM,res){
-  const R=res.filter(x=>x[0]>minM),th=[...new Set(R.map(x=>x[0]))],need=T=>R.reduce((s,x)=>s+(x[0]>=T?x[1]:0),0);
+  const R=res.filter(x=>x[0]>=minM),th=[...new Set(R.map(x=>x[0]))],need=T=>R.reduce((s,x)=>s+(x[0]>=T?x[1]:0),0);
   const tight=th.filter(T=>free.filter(r=>tenureOf(r)>=T).length-1<need(T));
   return tight.length?pool.filter(r=>!tight.some(T=>tenureOf(r)>=T)):pool;
 }
@@ -2088,6 +2117,53 @@ setInterval(updHow,400);
     tourStart(true);
   },250);
 })();
+
+
+/* ---------- v20: เลือกจำนวนที่จะเปิดในแต่ละครั้ง ---------- */
+const QTY={};
+function safeMax(p){
+  if(!p)return 0;const L=Math.min(prizeLeft(p),50);if(!L)return 0;
+  if(!$('#excl').checked)return Math.min(L,eligible0(p).length);
+  const won=new Set(wins.map(w=>w.regId)),res=reserveOf(p),m=ruleOf(p).m;
+  let free=regs.filter(r=>prizeOkC(r)&&!won.has(r.id)),pool=eligible0(p).slice().sort((a,b)=>tenureOf(a)-tenureOf(b)),k=0;
+  while(k<L&&pool.length){const c=reserveFilter(pool,free,m,res);if(!c.length)break;const r=c[0];pool=pool.filter(x=>x!==r);free=free.filter(x=>x!==r);k++}
+  return k;
+}
+function qtyOf(p){const M=safeMax(p),q=QTY[p.id];return q==null||q>M?M:Math.max(1,q)}
+function renderQty(p){
+  const box=$('#vmqty');if(!box)return;
+  const l=p?prizeLeft(p):0;
+  if(!p||!l){return}
+  const M=safeMax(p),won=new Set(wins.map(w=>w.regId));
+  const freeN=regs.filter(r=>prizeOkC(r)&&!won.has(r.id)).length,leftN=PRIZES.reduce((s,x)=>s+prizeLeft(x),0);
+  $('#vqStat').textContent='ยังไม่ได้รางวัล '+freeN+' คน · รางวัลที่ยังไม่ได้จับ '+leftN+' ชิ้น';
+  if(!M){$('#vqRow').hidden=true;$('#qdGo').hidden=true;$('#vqNote').textContent='ตอนนี้ยังเปิดช่องนี้ไม่ได้ คนที่ยังไม่ได้รางวัลต้องเก็บไว้ให้รางวัลที่แพงกว่าก่อน';$('#vqNote').classList.add('warn');return}
+  $('#vqRow').hidden=false;$('#qdGo').hidden=false;
+  const n=qtyOf(p);QTY[p.id]=n;
+  $('#vqN').textContent=n;$('#vqOf').textContent='จาก '+l+' ชิ้นที่เหลือ';
+  $('#vqM').disabled=n<=1||vmBusy;$('#vqP').disabled=n>=M||vmBusy;$('#vqMax').disabled=n>=M||vmBusy;
+  $('#vqNote').classList.toggle('warn',M<l);
+  $('#vqNote').textContent=M<l?'เปิดได้สูงสุด '+M+' ชิ้น · อีก '+(l-M)+' ชิ้นยังเปิดไม่ได้ เพราะคนต้องพอสำหรับรางวัลที่แพงกว่า':'เปิดได้สูงสุด '+M+' ชิ้น';
+  $('#qdGo').textContent='เริ่มหมุน '+n+' ชิ้น';
+}
+function qtyStep(d){const p=QDP||PRIZES.find(x=>x.id===VSEL);if(!p||vmBusy)return;const M=safeMax(p);QTY[p.id]=Math.max(1,Math.min(M,qtyOf(p)+d));renderQty(p)}
+$('#vqM').addEventListener('click',()=>qtyStep(-1));
+$('#vqP').addEventListener('click',()=>qtyStep(1));
+$('#vqMax').addEventListener('click',()=>{const p=QDP||PRIZES.find(x=>x.id===VSEL);if(!p||vmBusy)return;QTY[p.id]=safeMax(p);renderQty(p)});
+
+let QDP=null;
+function askQty(p){
+  const M=safeMax(p);
+  if(M<=1){startDraw(p);return}
+  QDP=p;QTY[p.id]=M;
+  $('#qdE').textContent='ช่อง '+pad2(p.id)+' · '+ruleOf(p).lab;$('#qdH').textContent=p.n;
+  renderQty(p);$('#qd').hidden=false;setTimeout(()=>{try{$('#qdGo').focus()}catch(e){}},60);
+}
+function qdClose(){$('#qd').hidden=true;QDP=null}
+$('#qdX').addEventListener('click',qdClose);
+$('#qd').addEventListener('click',e=>{if(e.target.id==='qd')qdClose()});
+$('#qd').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();qdClose()}});
+$('#qdGo').addEventListener('click',()=>{const p=QDP;qdClose();if(p)startDraw(p)});
 
 /* ---------- router ---------- */
 function route(){
