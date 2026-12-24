@@ -1273,7 +1273,8 @@ function setManual(on){
   window.__MAN=on;if(on)fillManual();
   $('#st').closest('.f').hidden=on;$('#pwrap').hidden=on||!$('#st').value;$('#mwrap').hidden=!on;
   $('#mtoggle').textContent=on?'← กลับไปเลือกชื่อจากรายชื่อ':'ไม่เจอชื่อของคุณ? ลงทะเบียนแบบกรอกเอง';
-  $('#reg .lead').textContent=on?'กรอกชื่อและข้อมูลของคุณ ระบบออกเลขจับรางวัลให้ทันที':'เลือกสาขา แตะชื่อของคุณ แล้วถ่ายรูปตัวเอง ระบบบอกห้องพักให้ทันที';
+  {const ld=$('#reg .lead');if(ld)ld.textContent=on?'กรอกชื่อและข้อมูลของคุณ ระบบออกเลขจับรางวัลให้ทันที':'เลือกสาขา แตะชื่อของคุณ แล้วถ่ายรูปตัวเอง ระบบบอกห้องพักให้ทันที';
+   const h2=document.querySelector('#howto li[data-s="2"]');if(h2){h2.querySelector('b').textContent=on?'กรอกชื่อของคุณ':'แตะชื่อตัวเอง';h2.querySelector('small').textContent=on?'ชื่อ นามสกุล ชื่อเล่น ทีม สาขา':'พิมพ์ค้นหาชื่อเล่นได้'}}
   $('#err').textContent='';syncGo();if(on)setTimeout(()=>$('#mf').focus(),50);
 }
 $('#mtoggle').addEventListener('click',()=>setManual(!window.__MAN));
