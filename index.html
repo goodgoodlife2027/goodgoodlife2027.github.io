@@ -266,6 +266,19 @@ button,input,select{font:inherit;font-size:16px}
 .qdc{max-width:460px}.qdc h2{margin-bottom:14px}
 .qdc .vmqty{margin:0 0 16px}
 .qdc #qdGo{width:100%}
+
+/* v22: winner face on the reveal card */
+.rv-card .rv-face{position:relative;width:min(52vw,210px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  border:4px solid var(--c1);box-shadow:0 0 0 7px rgba(255,255,255,.14),0 0 46px var(--c2);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c1) 70%,#fff),color-mix(in srgb,var(--c2) 80%,#1d1330))}
+.rv-card .rv-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;padding:0;border-radius:0;background:none}
+.rv-card .rv-face i{font:700 clamp(64px,16vw,96px)/1 Prompt,sans-serif;font-style:normal;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+.rv-card .rv-face.has i{display:none}
+.rv-card .rv-full{font-size:17px;opacity:.95;margin-top:-6px}
+.rv-card .rv-full[hidden]{display:none}
+.rv-card .rv-pz{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);font-size:14px}
+.rv-card .rv-pz img{width:30px;height:30px;object-fit:contain;padding:2px;border-radius:50%;background:#fff;flex:none}
+@media (max-height:640px){.rv-card .rv-face{width:min(44vw,150px)}}
 #fx{z-index:80!important}</style>
 <header class="top"><div class="bar glass">
   <a class="brand" href="#home"><img data-img="logo" alt="good good LIFE กู๊ดกู๊ดไลฟ์"></a>
@@ -1471,7 +1484,7 @@ function gcEl(){
    '<div class="gc-main"><div class="gm" aria-hidden="true"><div class="gm-rig"><div class="gm-base"><i class="gm-bk"></i><i class="gm-l"></i><i class="gm-r"></i><i class="gm-t"></i><i class="gm-f"></i><div class="gm-face"><span class="gm-plate">GACHA</span><div class="gm-knob"><i></i></div><div class="gm-chute" id="gcChute"></div></div><s class="gm-lamp"></s><s class="gm-coin"></s></div><i class="gm-neck"></i><div class="gm-dome">'+balls+'</div></div></div>'+
    '<div class="gc-tray"><h4>ลูกกาชาที่ได้ <span id="gcCnt"></span></h4><div class="gc-hint" id="gcHint">กำลังหมุนตู้…</div><div class="gc-caps" id="gcCaps"></div>'+
    '<div class="gc-ctl" id="gcCtl" hidden><p>ผลบันทึกแล้ว แตะลูกกาชาทีละลูกเพื่อเปิด</p><button type="button" class="gc-btn" id="gcAll">เปิดทั้งหมด</button><button type="button" class="gc-btn pri" id="gcDone">เสร็จสิ้น</button></div></div></div>'+
-   '<div class="gc-rv" id="gcRv" hidden><div class="rv-card"><small id="rvTier"></small><img id="rvImg" alt=""><em id="rvNo"></em><b id="rvName"></b><span id="rvSub"></span><div class="gc-ctl"><button type="button" class="gc-btn" id="rvClose">ปิด</button><button type="button" class="gc-btn pri" id="rvNext">เปิดลูกถัดไป</button></div></div></div>';
+   '<div class="gc-rv" id="gcRv" hidden><div class="rv-card"><small id="rvTier"></small><div class="rv-face" id="rvFace"><img id="rvImg" alt=""><i id="rvIni" aria-hidden="true"></i></div><b id="rvName"></b><span class="rv-full" id="rvFull"></span><span id="rvSub"></span><em class="rv-pz" id="rvNo"></em><div class="gc-ctl"><button type="button" class="gc-btn" id="rvClose">ปิด</button><button type="button" class="gc-btn pri" id="rvNext">เปิดลูกถัดไป</button></div></div></div>';
   document.body.appendChild(GC);
   const q=s=>GC.querySelector(s);
   q('#gcX').addEventListener('click',()=>{if(GCX)GCX()});
@@ -1497,7 +1510,7 @@ async function gachaRun(p,work){
   const min=reduce?0:(t==='L'?2400:t==='R'?1600:1000);
   let j;try{[j]=await Promise.all([work(),sleep(min)])}catch(e){g.className='gc';fx.style.zIndex='';throw e}
   g.classList.remove('crank');g.classList.add('drop');
-  GS={p,t,list:j.winners,op:new Set(),busy:false};
+  GS={p,t,list:j.winners,op:new Set(),busy:false};facePrefetch(j.winners);
   q('#gcSub').textContent='ได้ลูกกาชา '+j.winners.length+' ลูก แตะเพื่อเปิดดูผู้โชคดี';q('#gcHint').hidden=true;
   const caps=q('#gcCaps');
   caps.innerHTML=j.winners.map((w,k)=>'<div class="cpw" data-k="'+k+'"><button type="button" class="cp" data-k="'+k+'" style="--b:'+(t==='L'?['#ffd36b','#ffb347','#ffe29a'][k%3]:CAPC[k%CAPC.length])+'" aria-label="ลูกกาชาที่ '+(k+1)+'"><b>'+(k+1)+'</b></button></div>').join('');
@@ -1519,8 +1532,7 @@ async function cpOpen(k,show){
 }
 function showRv(k){
   const g=GC,w=GS.list[k],q=s=>g.querySelector(s);
-  q('#rvTier').textContent=g.querySelector('#gcTier').textContent;q('#rvImg').src=pImg(GS.p.id);q('#rvNo').textContent=GS.p.n+' · ผู้โชคดีลูกที่ '+(k+1)+' / '+GS.list.length;
-  q('#rvName').textContent=w.name;q('#rvSub').textContent=w.branch+' · No. '+w.ticket;
+  q('#rvTier').textContent=g.querySelector('#gcTier').textContent;rvShow(w,GS.p,k,GS.list.length);
   const nx=nextK();q('#rvNext').hidden=nx<0;
   const rv=q('#gcRv');rv.hidden=false;const c=rv.querySelector('.rv-card');c.style.animation='none';void c.offsetWidth;c.style.animation='';
   if(!reduce){setTimeout(()=>burst(c),120);if(GS.t==='L')setTimeout(()=>burst(c),700)}
@@ -2164,6 +2176,32 @@ $('#qdX').addEventListener('click',qdClose);
 $('#qd').addEventListener('click',e=>{if(e.target.id==='qd')qdClose()});
 $('#qd').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();qdClose()}});
 $('#qdGo').addEventListener('click',()=>{const p=QDP;qdClose();if(p)startDraw(p)});
+
+/* ---------- v22: รูปคน + ชื่อ ในป็อปอัพผู้โชคดี ---------- */
+const splitNick=n=>{const m=String(n||'').match(/^(.*?)\s*\(([^()]+)\)\s*$/);return m?{full:m[1].trim(),nick:m[2].trim()}:{full:String(n||'').trim(),nick:''}};
+let rvTok=0;
+async function faceFetch(ids){
+  ids=[...new Set(ids.filter(id=>id&&!(id in PH)))];if(!ids.length||!isStaff())return;
+  for(let i=0;i<ids.length;i+=25){const part=ids.slice(i,i+25);
+    try{const j=await api('photos',{pin:PIN,ids:part},true);part.forEach(id=>{PH[id]=(j.photos&&j.photos[id])||''})}catch(e){}}
+}
+function facePrefetch(ws){faceFetch((ws||[]).map(w=>w.regId))}
+function rvFace(w){
+  const box=$('#rvFace'),img=$('#rvImg'),ini=$('#rvIni'),u=PH[w.regId]||'',sn=splitNick(w.name);
+  ini.textContent=Array.from(sn.nick||sn.full||'?')[0]||'?';
+  box.classList.toggle('has',!!u);img.hidden=!u;
+  if(u){if(img.getAttribute('src')!==u)img.src=u}else img.removeAttribute('src');
+  img.alt=u?'รูปของ '+(sn.nick||sn.full):'';
+}
+function rvShow(w,p,k,tot){
+  const sn=splitNick(w.name),tok=++rvTok;
+  $('#rvName').textContent=sn.nick||sn.full;
+  const fu=$('#rvFull');fu.textContent=sn.nick?sn.full:'';fu.hidden=!sn.nick;
+  $('#rvSub').textContent=(w.branch?w.branch+' · ':'')+'No. '+w.ticket;
+  $('#rvNo').innerHTML='<img src="'+esc(pImg(p.id))+'" alt="">'+esc(p.n)+' · ลูกที่ '+(k+1)+' / '+tot;
+  rvFace(w);
+  if(w.regId&&!(w.regId in PH))faceFetch([w.regId]).then(()=>{if(tok===rvTok)rvFace(w)});
+}
 
 /* ---------- router ---------- */
 function route(){
