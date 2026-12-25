@@ -279,6 +279,10 @@ button,input,select{font:inherit;font-size:16px}
 .rv-card .rv-pz{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);font-size:14px}
 .rv-card .rv-pz img{width:30px;height:30px;object-fit:contain;padding:2px;border-radius:50%;background:#fff;flex:none}
 @media (max-height:640px){.rv-card .rv-face{width:min(44vw,150px)}}
+
+/* v23: 3 tenure groups (Platinum merged into Black Diamond) */
+#rules ul,#tiers .tgs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:480px){#rules ul{grid-template-columns:1fr}#tiers .tg b{font-size:20px}}
 #fx{z-index:80!important}</style>
 <header class="top"><div class="bar glass">
   <a class="brand" href="#home"><img data-img="logo" alt="good good LIFE กู๊ดกู๊ดไลฟ์"></a>
@@ -1339,7 +1343,7 @@ async function manualSubmit(){
 function showSheet(r,dup){
   const s=$('#sheet'),p=personOf(r),room=roomFor(r),sleeps=p?p.sleep:true,m=p?matesOf(p):(room?ROSTER.filter(x=>x.room===room).map(x=>x.nick+' ('+x.name.split(' ')[0]+')').concat(ROSTER.filter(x=>x.room===room).flatMap(exOf).filter(n=>norm(n)!==norm(r.nick||''))):[]),nick=p?p.nick:r.nick,first=p?p.name.split(' ')[0]:r.first;
   const where=room?esc(typeOf(room))+(m.length?'':' · ยังไม่มีรูมเมทในผัง'):(sleeps?'ยังไม่มีชื่อของคุณในผังห้อง ทีมงานจะแจ้งห้องให้อีกครั้ง กรุณาติดต่อทีมงานที่จุดลงทะเบียน':'คุณไม่ได้พักค้างคืน แต่ใช้เลขจับรางวัลลุ้นรางวัลได้ตามปกติ');
-  const CARD=[{m:18,k:'obs',n:'Black Diamond'},{m:13,k:'plat',n:'Platinum'},{m:7,k:'gold',n:'Gold'},{m:0,k:'silver',n:'Silver'}];
+  const CARD=[{m:12,k:'obs',n:'Black Diamond'},{m:7,k:'gold',n:'Gold'},{m:0,k:'silver',n:'Silver'}];
   const src=p||r,yy=Number(src.years)||0,mm=Number(src.months)||0,ten=yy*12+mm,EXE=!!(p&&p.team==='ผู้บริหาร'&&p.id!=='p001'),c=EXE?{k:'obs',n:'Executive'}:(CARD.find(x=>ten>=x.m)||{k:'member',n:'Member'});
   s.innerHTML='<div class="kc kc-'+c.k+'" aria-hidden="true"><div class="kc-top"><span class="chip"></span><b class="kc-tier">'+c.n+'</b></div><div><small>ROOM</small><div class="room'+(room?'':' wait')+'">'+(room?esc(room):(sleeps?'รอจัดที่พัก':'ไม่พักค้าง'))+'</div></div></div>'
     +'<div><div class="hi">'+(dup?'คุณลงทะเบียนไว้แล้ว':'ลงทะเบียนสำเร็จ')+' · <span class="tierpill tp-'+c.k+'">บัตร '+c.n+'</span></div>'
@@ -1419,8 +1423,7 @@ const pad2=n=>String(n).padStart(2,'0');
 let vmIntro=false,VSEL=0,vmBusy=false,vmAnim=false,vmKey='';
 /* กติกาของรางวัล: มูลค่าของรางวัล -> อายุงานขั้นต่ำ (เดือน) */
 const RULES=[
-  {v:10000,m:18,lab:'อายุงาน 1 ปี 6 เดือนขึ้นไป',d:'มูลค่ามากกว่า 10,000 บาท',c:'L'},
-  {v:5000,m:13,lab:'อายุงานเกิน 1 ปี',d:'มูลค่าไม่เกิน 10,000 บาท',c:'A'},
+  {v:5000,m:12,lab:'อายุงาน 1 ปีขึ้นไป',d:'มูลค่ามากกว่า 5,000 บาท',c:'L'},
   {v:2000,m:7,lab:'อายุงานเกิน 6 เดือน',d:'มูลค่าไม่เกิน 5,000 บาท',c:'R'},
   {v:-1,m:0,lab:'ทุกคน · ตั้งแต่วันแรกที่เริ่มงาน',d:'มูลค่าไม่เกิน 2,000 บาท',c:'C'}];
 const ruleOf=p=>RULES.find(r=>p.v>r.v)||RULES[RULES.length-1];
@@ -1831,7 +1834,7 @@ function showDone(reg,adm,ph){
 /* ---------- v9: กลุ่มอายุงานที่ลงทะเบียนแล้ว ---------- */
 function renderTiers(){
   const el=$('#tiers');if(!el)return;
-  const TG=[['obs','Black Diamond','1 ปี 6 เดือนขึ้นไป',18],['plat','Platinum','เกิน 1 ปี',13],['gold','Gold','เกิน 6 เดือน',7],['silver','Silver','เริ่มงาน – 6 เดือน',0]];
+  const TG=[['obs','Black Diamond','1 ปีขึ้นไป',12],['gold','Gold','เกิน 6 เดือน',7],['silver','Silver','เริ่มงาน – 6 เดือน',0]];
   const t=STATS.tiers||{},tot={};
   ROSTER.forEach(p=>{if(p.team==='แขก'||(p.team==='ผู้บริหาร'&&p.id!=='p001'))return;const k=TG.find(x=>tenure(p)>=x[3])[0];tot[k]=(tot[k]||0)+1});
   const html='<h3>ลงทะเบียนแล้ว แยกตามกลุ่มอายุงาน</h3><div class="tgs">'+TG.map(x=>{const n=t[x[0]]||0,m=Math.max(n,tot[x[0]]||0);
